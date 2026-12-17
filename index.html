@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect 3 · Theatre of the Mind</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#203ac1;--paper:#fff9e9;--ink:#171e49;--gold:#ffcc45}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.45 Arial,sans-serif;min-height:100svh;display:flex;flex-direction:column}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:20px 5vw}
+header{border-bottom:1px solid #20287d33}
+small,footer,label,summary{font: bold 12px monospace;letter-spacing:1.5px;text-transform:uppercase}
+.logo{display:flex;gap:5px}
+.logo i{display:block;width:16px;height:16px;border:2px solid var(--blue);border-radius:100%;background:var(--blue)}
+.logo i:nth-child(2){background:var(--gold)}
+main{margin:auto;text-align:center;width:min(94vw,560px);padding:20px 0}
+svg{width:min(57vw,245px);display:block;margin:auto;color:var(--blue)}
+h1{font:bold clamp(60px,14vw,102px)/1 Georgia,serif;color:var(--blue);letter-spacing:-.075em;margin:4px 0 16px}
+h1 em{font-weight:normal}
+p{margin:0 auto 28px;max-width:360px}
+button,input{border:2px solid var(--ink);border-radius:12px;padding:15px 18px;font:bold 17px Arial;color:var(--ink);background:transparent;min-width:0}
+button{background:var(--gold);cursor:pointer;box-shadow:0 4px var(--ink);transition:transform .1s}
+button:hover:enabled{transform:translateY(-2px)}
+button:active:enabled{transform:translateY(3px);box-shadow:none}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--blue);color:white;width:100%}
+section{width:min(356px,94%);margin:auto}
+form{display:flex;gap:10px;margin-top:18px}
+input{flex:1;text-transform:uppercase;letter-spacing:3px;font: bold 17px monospace}
+input::placeholder{color:#565979;letter-spacing:1px}
+footer{border-top:1px solid #20287d33}
+summary{cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+details{position:relative}
+details p{position:absolute;width:min(330px,88vw);bottom:4px;right:0;background:white;padding:20px;border:2px solid;border-radius:14px;letter-spacing:0;text-transform:none;font:16px/1.5 Arial;z-index:3}
+#keys{display:flex;gap:12px}
+#keys button{flex:1;aspect-ratio:1;font: bold 56px Georgia;padding:0}
+#status{font:bold 28px Georgia;margin:25px 0 8px}
+#cue{min-height:25px;margin-bottom:18px}
+#code{letter-spacing:3px;font:bold 19px monospace;color:var(--blue);background:transparent;border:1px dashed;box-shadow:none;padding:8px 12px}
+#code span{letter-spacing:0;font:14px Arial}
+#notice{min-height:25px;margin:18px auto 0;font-size:15px;color:#96321c}
+#room:not([hidden]) ~ #notice{margin-top:14px}
+body:has(#room:not([hidden])) svg{width:130px}
+body:has(#room:not([hidden])) h1{font-size:54px;margin-bottom:22px}
+a{color:inherit}
+</style>
+<header><div class="logo" aria-hidden="true"><i></i><i></i><i></i></div><small>Theatre of the mind</small></header>
+<main>
+<svg viewBox="0 0 260 130" aria-hidden="true" fill="currentColor">
+<defs><path id="star" d="M0 -14 Q1 -1 11 0 Q1 1 0 14 Q-1 1 -11 0 Q-1 -1 0 -14"/></defs>
+<g fill="none" stroke="currentColor" stroke-width="3">
+<path d="M42 73Q130 -13 218 73Q130 159 42 73Z"/>
+<path d="M62 43Q130 -10 198 43" stroke-width="2"/>
+<path d="M77 31l-9 -13M103 20l-4 -14M130 16V1M157 20l4 -14M183 31l9 -13"/>
+</g>
+<circle cx="130" cy="73" r="40"/><circle cx="130" cy="73" r="28" fill="var(--gold)"/>
+<circle cx="130" cy="73" r="17"/><use href="#star" x="139" y="64" fill="var(--paper)"/>
+<use href="#star" x="18" y="68"/><use href="#star" x="242" y="68"/>
+<use href="#star" x="48" y="105"/><use href="#star" x="212" y="105"/>
+</svg>
+<h1>Connect <em>3</em></h1>
+<section id="lobby">
+<p>Two players. Three columns. No board.<br>Keep every move in your head.</p>
+<button class="primary" id="create">Start a game</button>
+<label style="display:block;margin:19px 0;letter-spacing:0;text-transform:none;font:15px Arial"><input type="checkbox" id="remote"> Show the last column for remote play</label>
+<form><input aria-label="Game ID" placeholder="Game ID" maxlength="6" required pattern="[a-zA-Z2-9]{6}" autocomplete="off"><button>Join game</button></form>
+</section>
+<section id="room" hidden>
+<label>Game ID </label><button id="code" title="Copy game ID"></button>
+<div aria-live="polite"><div id="status"></div><div id="cue"></div></div>
+<div id="keys"><button disabled>1</button><button disabled>2</button><button disabled>3</button></div>
+<button class="primary" id="again" hidden>Start another game</button>
+</section>
+<div role="alert" id="notice"></div>
+</main>
+<footer><a href="/" id="home">Connect 3</a><details><summary>How to play</summary>
+<p>Share the game ID with a friend. The creator starts. Picture three columns, each three spaces tall. Press 1, 2 or 3 from left to right. Your piece falls to the lowest empty space. Call out each move. If the host enables remote play, the last column appears until you play. Three in a row across, down or diagonally wins. A full board without a winner is a draw.</p></details></footer>
+<script>
+const $=s=>document.querySelector(s), buttons=[...document.querySelectorAll('#keys button')]
+let active=false,version,done=false,busy=false
+const enable=value=>{active=value;buttons.forEach(b=>b.disabled=!value)}
+async function enter(id){
+ if(busy)return
+ busy=true
+ try{
+  let key=id&&sessionStorage.getItem(id)
+  if(!key) key=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('')
+  const res=await fetch(id?'/games/'+id+'/join':'/games?cues='+$('#remote').checked,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})})
+  const data=await res.json()
+  if(!res.ok){$('#notice').textContent=data.detail;return}
+  sessionStorage.setItem(data.id,key)
+  location.assign('/?game='+data.id)
+ }catch{$('#notice').textContent='Could not connect. Check your connection and browser storage.'}
+ finally{busy=false}
+}
+$('#create').onclick=$('#again').onclick=()=>enter('')
+$('form').onsubmit=e=>{e.preventDefault();enter($('form input').value.toUpperCase())}
+const id=new URLSearchParams(location.search).get('game')
+if(id&&/^[A-Z2-9]{6}$/.test(id)){
+ const key=sessionStorage.getItem(id)
+ if(!key)$('form input').value=id
+ else{
+ $('#room').hidden=false;$('#lobby').hidden=true;$('#home').textContent='Lobby'
+ $('#code').innerHTML=id+' <span>Copy</span>'
+ $('#code').onclick=async()=>{
+  try{await navigator.clipboard.writeText(id);$('#code span').textContent='Copied'}
+  catch{$('#notice').textContent='Share this ID: '+id}
+ }
+ function connect(){
+  $('#status').textContent='Connecting…'
+  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/games/'+id+'/ws')
+  ws.onopen=()=>ws.send(key)
+  ws.onmessage=e=>{
+   const v=JSON.parse(e.data)
+   version=v.version
+   $('#status').textContent=({waiting:'Waiting for a friend',play:'Your turn',watch:'Their turn',won:'You won!',lost:'You lost',draw:'Draw'})[v.status]
+   $('#cue').textContent=v.cue?'They played '+v.cue+'.':({waiting:'Share the game ID to start.',play:v.cues?'You go first. Pick a column.':'Say your column aloud as you play.',watch:v.cues?'Waiting for their move.':'Listen for their column.'})[v.status]||''
+   $('#notice').textContent=v.error||''
+   enable(v.status==='play')
+   done=['won','lost','draw'].includes(v.status)
+   if(done){$('#keys').style.display='none';$('#again').hidden=false}
+  }
+  ws.onclose=e=>{
+   enable(false)
+   if(done)return
+   $('#cue').textContent=''
+   if(e.code===1008){$('#status').textContent='Game unavailable';return}
+   $('#status').textContent='Reconnecting…';setTimeout(connect,1200)
+  }
+  buttons.forEach((b,i)=>b.onclick=()=>{
+   if(!active||ws.readyState!==1)return
+   enable(false);$('#cue').textContent=''
+   ws.send(JSON.stringify({column:i+1,version}))
+  })
+ }
+ connect()
+ document.onkeydown=e=>{
+  if(!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&/^[123]$/.test(e.key)&&!$('details').open)buttons[+e.key-1].click()
+ }
+ }
+}
+</script>
+</html>
